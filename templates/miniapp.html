@@ -1,0 +1,448 @@
+{% extends "base.html" %}
+
+{% block title %}AdsPlay Dashboard{% endblock %}
+
+{% block extra_head %}
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+{% endblock %}
+
+{% block content %}
+<div id="app" x-data="adsApp()" class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <!-- Header -->
+    <div class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg text-gray-800">AdsPlay Dashboard</h1>
+                        <p class="text-xs text-gray-500" x-text="`Welcome back, User #${userId}`"></p>
+                    </div>
+                </div>
+                <button @click="refreshData()" class="text-blue-600 hover:text-blue-700">
+                    <i class="fas fa-sync-alt" :class="{'fa-spin': loading}"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Balance Card -->
+    <div class="container mx-auto px-4 py-6">
+        <div class="bg-gradient-to-r from-green-400 to-blue-500 rounded-2xl p-6 text-white shadow-lg card-hover fade-in">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold opacity-90">Current Balance</h2>
+                    <div class="text-3xl font-bold mt-1" x-text="`$${user.balance ? user.balance.toFixed(2) : '0.00'}`">
+                        $0.00
+                    </div>
+                    <p class="text-sm opacity-80 mt-1" x-text="`Total Earned: $${user.totalEarned ? user.totalEarned.toFixed(2) : '0.00'}`">
+                        Total Earned: $0.00
+                    </p>
+                </div>
+                <div class="text-4xl opacity-20">
+                    <i class="fas fa-wallet"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-2 gap-4 mt-6">
+            <div class="bg-white rounded-xl p-4 shadow-sm card-hover">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-play text-blue-600"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Ads Today</p>
+                        <p class="text-xl font-semibold" x-text="user.adsWatchedToday || 0">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-4 shadow-sm card-hover">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-users text-green-600"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Referrals</p>
+                        <p class="text-xl font-semibold" x-text="user.referralCount || 0">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Ads -->
+        <div class="mt-8">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-gray-800">Available Ads</h3>
+                <span class="text-sm text-gray-500" x-text="`${availableAds.length} ads available`">0 ads available</span>
+            </div>
+
+            <div class="space-y-3">
+                <template x-for="ad in availableAds" :key="ad.id">
+                    <div class="bg-white rounded-xl p-4 shadow-sm card-hover">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <h4 class="font-semibold text-gray-800" x-text="ad.title">Ad Title</h4>
+                                <p class="text-sm text-gray-600 mt-1" x-text="ad.description">Ad Description</p>
+                                <div class="flex items-center space-x-4 mt-2">
+                                    <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full" x-text="ad.type">Type</span>
+                                    <span class="text-xs text-gray-500" x-text="`${ad.duration}s`">30s</span>
+                                    <span class="text-xs font-semibold text-green-600" x-text="`+$${ad.reward.toFixed(2)}`">+$0.05</span>
+                                </div>
+                            </div>
+                            <button @click="watchAd(ad)" :disabled="loading" 
+                                    class="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                                <span x-show="!loading">Watch</span>
+                                <i x-show="loading" class="fas fa-spinner fa-spin"></i>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
+                <div x-show="availableAds.length === 0 && !loading" class="text-center py-8">
+                    <div class="text-4xl text-gray-400 mb-2">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <p class="text-gray-500">No ads available right now</p>
+                    <p class="text-sm text-gray-400 mt-1">Check back later for more opportunities!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-4 mt-8">
+            <button @click="showReferral = true" 
+                    class="bg-purple-500 hover:bg-purple-600 text-white py-3 rounded-xl font-semibold transition-colors card-hover">
+                <i class="fas fa-share-alt mr-2"></i>
+                Refer Friends
+            </button>
+            
+            <button @click="showWithdrawal = true" 
+                    class="bg-green-500 hover:bg-green-600 text-white py-3 rounded-xl font-semibold transition-colors card-hover">
+                <i class="fas fa-money-bill-wave mr-2"></i>
+                Withdraw
+            </button>
+        </div>
+    </div>
+
+    <!-- Referral Modal -->
+    <div x-show="showReferral" x-cloak class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 m-4 max-w-md w-full">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold">Refer Friends</h3>
+                <button @click="showReferral = false" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <p class="text-gray-600 mb-4">Invite friends and earn $0.50 for each successful referral!</p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Your Referral Link</label>
+                    <div class="flex space-x-2">
+                        <input type="text" x-model="referralLink" readonly 
+                               class="flex-1 px-3 py-2 border rounded-lg bg-gray-50 text-sm">
+                        <button @click="copyReferralLink()" class="bg-blue-500 text-white px-3 py-2 rounded-lg">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <button @click="shareReferralLink()" 
+                        class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg font-medium">
+                    <i class="fas fa-share mr-2"></i>
+                    Share Link
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Withdrawal Modal -->
+    <div x-show="showWithdrawal" x-cloak class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 m-4 max-w-md w-full">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold">Withdraw Earnings</h3>
+                <button @click="showWithdrawal = false" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form @submit.prevent="submitWithdrawal()">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+                        <input type="number" x-model="withdrawal.amount" step="0.01" min="1" 
+                               :max="user.balance" required
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <p class="text-xs text-gray-500 mt-1">Minimum: $1.00</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Method</label>
+                        <select x-model="withdrawal.method" required 
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="">Select method</option>
+                            <option value="paypal">PayPal</option>
+                            <option value="crypto">Cryptocurrency</option>
+                            <option value="bank">Bank Transfer</option>
+                        </select>
+                    </div>
+                    
+                    <div x-show="withdrawal.method === 'paypal'">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">PayPal Email</label>
+                        <input type="email" x-model="withdrawal.details.email" 
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <div x-show="withdrawal.method === 'crypto'">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Crypto Address</label>
+                        <input type="text" x-model="withdrawal.details.address" 
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <select x-model="withdrawal.details.type" class="w-full px-3 py-2 border rounded-lg mt-2">
+                            <option value="BTC">Bitcoin (BTC)</option>
+                            <option value="ETH">Ethereum (ETH)</option>
+                            <option value="USDT">Tether (USDT)</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" :disabled="loading" 
+                            class="w-full bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white py-2 rounded-lg font-medium">
+                        <span x-show="!loading">Submit Withdrawal</span>
+                        <i x-show="loading" class="fas fa-spinner fa-spin"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function adsApp() {
+    return {
+        loading: false,
+        userId: null,
+        user: {},
+        availableAds: [],
+        referralLink: '',
+        showReferral: false,
+        showWithdrawal: false,
+        withdrawal: {
+            amount: '',
+            method: '',
+            details: {}
+        },
+
+        async init() {
+            // Initialize Telegram Mini App
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.Telegram.WebApp.ready();
+                this.userId = window.Telegram.WebApp.initDataUnsafe?.user?.id;
+            }
+            
+            // Fallback for testing
+            if (!this.userId) {
+                this.userId = new URLSearchParams(window.location.search).get('user_id') || '123456789';
+            }
+            
+            await this.loadUserData();
+            await this.loadAvailableAds();
+            await this.generateReferralLink();
+        },
+
+        async loadUserData() {
+            try {
+                const response = await fetch(`/api/user/${this.userId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.user = data.user;
+                } else {
+                    // User doesn't exist, register them
+                    await this.registerUser();
+                }
+            } catch (error) {
+                console.error('Error loading user data:', error);
+            }
+        },
+
+        async registerUser() {
+            try {
+                const response = await fetch('/api/user/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        telegram_id: this.userId,
+                        referral_code: new URLSearchParams(window.location.search).get('ref')
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    this.user = data.user;
+                }
+            } catch (error) {
+                console.error('Error registering user:', error);
+            }
+        },
+
+        async loadAvailableAds() {
+            try {
+                const response = await fetch(`/api/ads/available?telegram_id=${this.userId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.availableAds = data.ads;
+                }
+            } catch (error) {
+                console.error('Error loading ads:', error);
+            }
+        },
+
+        async watchAd(ad) {
+            this.loading = true;
+            try {
+                const response = await fetch('/api/ads/complete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        telegram_id: this.userId,
+                        ad_id: ad.id,
+                        verification_token: ad.verification_token
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    // Show success message
+                    this.showMessage(data.message, 'success');
+                    
+                    // Update user balance
+                    this.user.balance = data.new_balance;
+                    this.user.adsWatchedToday = (this.user.adsWatchedToday || 0) + 1;
+                    
+                    // Reload available ads
+                    await this.loadAvailableAds();
+                } else {
+                    this.showMessage(data.error || 'Failed to complete ad', 'error');
+                }
+            } catch (error) {
+                this.showMessage('Network error occurred', 'error');
+            }
+            this.loading = false;
+        },
+
+        async generateReferralLink() {
+            try {
+                const response = await fetch('/api/referral/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ telegram_id: this.userId })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    this.referralLink = data.referral_link;
+                }
+            } catch (error) {
+                console.error('Error generating referral link:', error);
+            }
+        },
+
+        async submitWithdrawal() {
+            if (!this.withdrawal.amount || !this.withdrawal.method) {
+                this.showMessage('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            this.loading = true;
+            try {
+                const response = await fetch('/api/withdrawal/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        telegram_id: this.userId,
+                        amount: parseFloat(this.withdrawal.amount),
+                        method: this.withdrawal.method,
+                        details: this.withdrawal.details
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    this.showMessage(data.message, 'success');
+                    this.showWithdrawal = false;
+                    this.withdrawal = { amount: '', method: '', details: {} };
+                    await this.loadUserData();
+                } else {
+                    this.showMessage(data.error || 'Failed to submit withdrawal', 'error');
+                }
+            } catch (error) {
+                this.showMessage('Network error occurred', 'error');
+            }
+            this.loading = false;
+        },
+
+        copyReferralLink() {
+            navigator.clipboard.writeText(this.referralLink).then(() => {
+                this.showMessage('Referral link copied!', 'success');
+            });
+        },
+
+        shareReferralLink() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Join AdsPlay Bot',
+                    text: 'Earn money by watching ads!',
+                    url: this.referralLink
+                });
+            } else {
+                this.copyReferralLink();
+            }
+        },
+
+        async refreshData() {
+            this.loading = true;
+            await Promise.all([
+                this.loadUserData(),
+                this.loadAvailableAds()
+            ]);
+            this.loading = false;
+        },
+
+        showMessage(message, type = 'info') {
+            // Create and show flash message
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `fixed top-4 right-4 z-50 max-w-sm p-4 rounded-lg shadow-lg text-white ${
+                type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+            }`;
+            messageDiv.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-white hover:text-gray-200">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(messageDiv);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.remove();
+                }
+            }, 5000);
+        }
+    }
+}
+</script>
+
+<style>
+[x-cloak] { display: none !important; }
+</style>
+{% endblock %}

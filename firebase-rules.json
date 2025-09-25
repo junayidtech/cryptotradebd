@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "transactions": {
+      "$transactionId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "withdrawals": {
+      "$withdrawalId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "ads": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin == true"
+    },
+    "user_index": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}

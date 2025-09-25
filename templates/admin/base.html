@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Admin Panel - AdsPlay Bot{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50">
+    {% if session.admin_logged_in %}
+    <!-- Sidebar -->
+    <div class="fixed inset-y-0 left-0 w-64 bg-gray-900 text-white">
+      <div class="p-6">
+        <h1 class="text-xl font-bold">
+          <i class="fas fa-shield-alt mr-2 text-blue-400"></i>
+          Admin Panel
+        </h1>
+      </div>
+
+      <nav class="mt-6">
+        <a
+          href="{{ url_for('admin.dashboard') }}"
+          class="flex items-center px-6 py-3 text-gray-300 hover:bg-gray-800 hover:text-white {% if request.endpoint == 'admin.dashboard' %}bg-gray-800 text-white{% endif %}"
+        >
+          <i class="fas fa-tachometer-alt mr-3"></i>
+          Dashboard
+        </a>
+        <a
+          href="{{ url_for('admin.users') }}"
+          class="flex items-center px-6 py-3 text-gray-300 hover:bg-gray-800 hover:text-white {% if request.endpoint == 'admin.users' %}bg-gray-800 text-white{% endif %}"
+        >
+          <i class="fas fa-users mr-3"></i>
+          Users
+        </a>
+        <a
+          href="{{ url_for('admin.withdrawals') }}"
+          class="flex items-center px-6 py-3 text-gray-300 hover:bg-gray-800 hover:text-white {% if request.endpoint == 'admin.withdrawals' %}bg-gray-800 text-white{% endif %}"
+        >
+          <i class="fas fa-money-bill-wave mr-3"></i>
+          Withdrawals
+        </a>
+        <a
+          href="{{ url_for('admin.ads') }}"
+          class="flex items-center px-6 py-3 text-gray-300 hover:bg-gray-800 hover:text-white {% if request.endpoint == 'admin.ads' %}bg-gray-800 text-white{% endif %}"
+        >
+          <i class="fas fa-ad mr-3"></i>
+          Ads
+        </a>
+        <a
+          href="{{ url_for('admin.broadcast') }}"
+          class="flex items-center px-6 py-3 text-gray-300 hover:bg-gray-800 hover:text-white {% if request.endpoint == 'admin.broadcast' %}bg-gray-800 text-white{% endif %}"
+        >
+          <i class="fas fa-bullhorn mr-3"></i>
+          Broadcast
+        </a>
+      </nav>
+
+      <div class="absolute bottom-0 left-0 right-0 p-6">
+        <div class="flex items-center space-x-3 mb-4">
+          <div
+            class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center"
+          >
+            <i class="fas fa-user text-white text-sm"></i>
+          </div>
+          <span class="text-sm">{{ session.admin_username }}</span>
+        </div>
+        <a
+          href="{{ url_for('admin.logout') }}"
+          class="flex items-center text-gray-400 hover:text-white text-sm"
+        >
+          <i class="fas fa-sign-out-alt mr-2"></i>
+          Logout
+        </a>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="ml-64">
+      <header class="bg-white shadow-sm border-b">
+        <div class="px-6 py-4">
+          <h2 class="text-2xl font-bold text-gray-800">
+            {% block page_title %}Admin Panel{% endblock %}
+          </h2>
+        </div>
+      </header>
+
+      <main class="p-6">
+        {% with messages = get_flashed_messages(with_categories=true) %} {% if
+        messages %}
+        <div class="mb-6 space-y-2">
+          {% for category, message in messages %}
+          <div
+            class="p-4 rounded-lg {% if category == 'error' %}bg-red-100 border border-red-400 text-red-700{% elif category == 'success' %}bg-green-100 border border-green-400 text-green-700{% elif category == 'warning' %}bg-yellow-100 border border-yellow-400 text-yellow-700{% else %}bg-blue-100 border border-blue-400 text-blue-700{% endif %}"
+          >
+            {{ message }}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %} {% endwith %} {% block content %}{% endblock %}
+      </main>
+    </div>
+    {% else %} {% block content %}{% endblock %} {% endif %}
+  </body>
+</html>
